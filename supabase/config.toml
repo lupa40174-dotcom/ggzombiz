@@ -1,0 +1,5 @@
+[functions.game]
+verify_jwt = false
+
+[functions.admin]
+verify_jwt = true
