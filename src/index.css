@@ -6262,3 +6262,67 @@ textarea::placeholder {
   25% { transform: rotate(-3deg) scale(1.03); }
   75% { transform: rotate(3deg) scale(1.03); }
 }
+
+.neutralized-screen {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px 24px;
+  text-align: center;
+  background: var(--neutral-950);
+}
+
+.neutralized-screen-image {
+  width: min(220px, 58vw);
+  height: auto;
+  margin-bottom: 12px;
+  image-rendering: pixelated;
+  filter: drop-shadow(8px 8px 0 rgba(5, 7, 10, 0.8));
+}
+
+.neutralized-screen-eyebrow {
+  color: var(--primary-300);
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+}
+
+.neutralized-screen-identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--neutral-100);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.neutralized-screen-identity img {
+  width: 30px;
+  height: 30px;
+  image-rendering: pixelated;
+}
+
+.neutralized-screen-title {
+  margin: 0;
+  color: var(--neutral-100);
+  font-family: var(--font-pixel);
+  font-size: clamp(24px, 5vw, 40px);
+  line-height: 1.2;
+}
+
+.neutralized-screen-message,
+.neutralized-screen-hint {
+  max-width: 520px;
+  margin: 0;
+  color: var(--neutral-300);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.neutralized-screen-hint {
+  color: var(--primary-300);
+  font-size: 14px;
+}

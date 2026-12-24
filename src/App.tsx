@@ -15,6 +15,7 @@ import { GamesScreen } from "./screens/GamesScreen";
 import { AuthScreen } from "./screens/AuthScreen";
 import { GoldAmount } from "./components/GoldAmount";
 import { RankUpOverlay } from "./components/RankUpOverlay";
+import { NeutralizedScreen } from "./components/NeutralizedScreen";
 
 
 type Tab = "cases" | "games" | "inventory" | "contract" | "leaderboard" | "achievements" | "market" | "profile";
@@ -110,6 +111,10 @@ export default function App() {
   // New players without a password must register before proceeding.
   if (state && !state.password_hash) {
     return <AuthScreen onAuthed={setState} />;
+  }
+
+  if (state?.neutralized) {
+    return <NeutralizedScreen nickname={state.nickname} />;
   }
 
   if (state && !state.nickname) {

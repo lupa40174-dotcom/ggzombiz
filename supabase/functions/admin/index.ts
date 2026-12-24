@@ -193,9 +193,12 @@ async function loadTicketPlayer(ticketId: string) {
 
 async function handleSetNeutralized(ticketId: string, neutralized: boolean) {
   const playerId = await loadTicketPlayer(ticketId);
+  const updates = neutralized
+    ? { is_neutralized: true, profile_frame: null, nickname_emoji: null, nickname_color: null }
+    : { is_neutralized: false };
   const { error } = await supabase
     .from("players")
-    .update({ is_neutralized: neutralized })
+    .update(updates)
     .eq("id", playerId);
   if (error) throw error;
   return json({ ok: true });

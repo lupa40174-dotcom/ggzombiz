@@ -140,7 +140,7 @@ async function requirePlayer(token: unknown) {
   return player;
 }
 
-// Нейтрализованный игрок: запрет только на кейсы, контракты и тикеты.
+// Нейтрализованный игрок не может выполнять игровые и профильные действия.
 function requireNotNeutralized(player: Player) {
   if (player.is_neutralized) {
     throw new NeutralizedError("Аккаунт нейтрализован администратором. Действие недоступно.");
@@ -382,12 +382,12 @@ async function buildState(player: Player) {
   return {
     token: player.token,
     nickname: player.nickname,
-    nicknameEmoji: player.nickname_emoji,
-    nicknameColor: player.nickname_color,
+    nicknameEmoji: player.is_neutralized ? "neutralized" : player.nickname_emoji,
+    nicknameColor: player.is_neutralized ? null : player.nickname_color,
     email: player.email,
     password_hash: player.password_hash,
     avatarData: player.avatar_data,
-    profileFrame: player.profile_frame,
+    profileFrame: player.is_neutralized ? null : player.profile_frame,
     subscriptionTier: player.subscription_tier,
     subscriptionUntil: player.subscription_until,
     tariffs: TARIFFS,
@@ -434,6 +434,14 @@ async function handleState(body: { token?: unknown; deviceId?: unknown }) {
     player = data;
   }
   if (player.is_banned) throw new BannedError("Вы заблокированы администратором.");
+  if (player.is_neutralized && (player.profile_frame !== null || player.nickname_emoji !== null || player.nickname_color !== null)) {
+    const { error: resetError } = await supabase
+      .from("players")
+      .update({ profile_frame: null, nickname_emoji: null, nickname_color: null })
+      .eq("id", player.id);
+    if (resetError) throw resetError;
+    player = { ...player, profile_frame: null, nickname_emoji: null, nickname_color: null };
+  }
   return json(await buildState(player));
 }
 
@@ -1558,6 +1566,9 @@ Deno.serve(async (req: Request) => {
       const player = await loadPlayerByToken(body.token);
       if (player?.is_banned) {
         return json({ error: "Вы заблокированы администратором.", banned: true }, 403);
+      }
+      if (player?.is_neutralized) {
+        throw new NeutralizedError("Аккаунт нейтрализован администратором. Действие недоступно.");
       }
     }
 

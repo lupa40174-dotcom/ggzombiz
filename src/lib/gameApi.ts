@@ -105,7 +105,7 @@ export type RankInfo = {
 };
 
 export type ProfileFrame = "bronze" | "silver" | "gold" | "elite_gold" | "diamond" | "platinum" | "titanium" | "ruby" | "malachite" | "galactic";
-export type NicknameEmoji = "star" | "crown" | "cat" | "duck" | "diamond";
+export type NicknameEmoji = "star" | "crown" | "cat" | "duck" | "diamond" | "neutralized";
 export type NicknameColor = "green" | "yellow" | "blue" | "red" | "purple" | "gray" | "rainbow" | "fire" | "cosmic" | "frost" | "toxic" | "void" | "blood" | "gold" | "neon" | "shadow" | "electric" | "crystal" | "ghost" | "sand" | "rose" | "emerald" | "aurora";
 
 export const NICKNAME_COLORS: NicknameColor[] = ["green", "yellow", "blue", "red", "purple", "gray", "rainbow", "fire", "cosmic", "frost", "toxic", "void", "blood", "gold", "neon", "shadow", "electric", "crystal", "ghost", "sand", "rose", "emerald", "aurora"];
@@ -206,7 +206,7 @@ function isGameState(data: unknown): data is GameState {
     typeof candidate.serverTime === "string" &&
     typeof candidate.xp === "number" &&
     typeof candidate.rank === "object" && candidate.rank !== null &&
-    (candidate.nicknameEmoji === null || ["star", "crown", "cat", "duck", "diamond"].includes(candidate.nicknameEmoji as string)) &&
+    (candidate.nicknameEmoji === null || ["star", "crown", "cat", "duck", "diamond", "neutralized"].includes(candidate.nicknameEmoji as string)) &&
     (candidate.nicknameColor === null || candidate.nicknameColor === undefined || NICKNAME_COLORS.includes(candidate.nicknameColor as NicknameColor)) &&
     (candidate.avatarData === null || typeof candidate.avatarData === "string") &&
     (candidate.profileFrame === null || candidate.profileFrame === "bronze" || candidate.profileFrame === "silver" || candidate.profileFrame === "gold" || candidate.profileFrame === "elite_gold" || candidate.profileFrame === "diamond" || candidate.profileFrame === "platinum" || candidate.profileFrame === "titanium" || candidate.profileFrame === "ruby" || candidate.profileFrame === "malachite" || candidate.profileFrame === "galactic") &&
