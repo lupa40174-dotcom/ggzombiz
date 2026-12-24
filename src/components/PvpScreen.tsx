@@ -437,7 +437,7 @@ function PvpSideCard({ title, nickname, confirmed, drop, dropValue, accent, fini
         <div className="pvp-side-drop">
           <ItemThumb imageKey={drop.imageKey} name={drop.name} rarity={drop.rarity} size="md" />
           <span className="pvp-side-drop-value">
-            {drop.name} · {formatGold(dropValue ?? drop.value)} голды
+            {formatGold(dropValue ?? drop.value)} голды
           </span>
         </div>
       )}

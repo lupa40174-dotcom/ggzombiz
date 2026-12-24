@@ -90,7 +90,7 @@ export const RANK_META: RankMeta[] = [
   ...subRanks("EPIC", "Эпик", "#7c4dff", "linear-gradient(135deg, #4527a0, #7c4dff)", "rgba(124, 77, 255, 0.5)", Star, "/11_epicheskiy.png"),
   ...subRanks("LEGENDARY", "Легендарный", "#ffab00", "linear-gradient(135deg, #ff6f00, #ffab00)", "rgba(255, 171, 0, 0.5)", Medal, "/12_legendarnyy.png"),
   ...subRanks("MYTHIC", "Мифический", "#d500f9", "linear-gradient(135deg, #7b1fa2, #d500f9)", "rgba(213, 0, 249, 0.5)", Gem, "/13_mificheskiy.png"),
-  ...subRanks("ABSOLUTE", "Абсолют", "#e91e63", "linear-gradient(135deg, #880e4f, #e91e63)", "rgba(233, 30, 99, 0.55)", Trophy, "/absolute-rank.svg"),
+  ...subRanks("ABSOLUTE", "Абсолют", "#e91e63", "linear-gradient(135deg, #880e4f, #e91e63)", "rgba(233, 30, 99, 0.55)", Trophy, "/96EB1332-cut.png"),
   {
     name: "VERSHINA",
     color: "#ffd54f",
@@ -98,6 +98,6 @@ export const RANK_META: RankMeta[] = [
     icon: Crown,
     tier: "Вершина",
     glow: "rgba(255, 213, 79, 0.6)",
-    image: "/vershina-rank.svg",
+    image: "/38062C31-4ABF-4EF6-9EE1-FABD07396F66.png",
   },
 ];
