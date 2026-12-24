@@ -38,7 +38,6 @@ const NICKNAME_EMOJI_IMAGES: Record<NicknameEmoji, string> = {
   cat: "/profile-emojis/cat.png",
   duck: "/profile-emojis/duck.png",
   diamond: "/profile-emojis/diamond.png",
-  neutralized: "/profile-emojis/neutralized.svg",
 };
 
 export function PlayerProfileModal({ entry, onClose }: PlayerProfileModalProps) {

@@ -340,13 +340,19 @@ export function ProfileScreen({ state, onUpdate, adminToken, onAdminAuthLost }: 
                 data-nickname={state.nickname ?? "Игрок"}
               >
                 {state.nickname ?? "Игрок"}
-                {state.nicknameEmoji && (
+                {state.neutralized ? (
+                  <img
+                    src="/profile-emojis/neutralized.svg"
+                    alt="Эмодзи нейтрализации"
+                    className="rank-nickname-emoji"
+                  />
+                ) : state.nicknameEmoji ? (
                   <img
                     src={NICKNAME_EMOJI_OPTIONS.find((emoji) => emoji.key === state.nicknameEmoji)?.image}
                     alt=""
                     className="rank-nickname-emoji"
                   />
-                )}
+                ) : null}
               </span>
               <button
                 type="button"

@@ -382,7 +382,7 @@ async function buildState(player: Player) {
   return {
     token: player.token,
     nickname: player.nickname,
-    nicknameEmoji: player.is_neutralized ? "neutralized" : player.nickname_emoji,
+    nicknameEmoji: player.is_neutralized ? null : player.nickname_emoji,
     nicknameColor: player.is_neutralized ? null : player.nickname_color,
     email: player.email,
     password_hash: player.password_hash,

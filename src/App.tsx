@@ -15,7 +15,6 @@ import { GamesScreen } from "./screens/GamesScreen";
 import { AuthScreen } from "./screens/AuthScreen";
 import { GoldAmount } from "./components/GoldAmount";
 import { RankUpOverlay } from "./components/RankUpOverlay";
-import { NeutralizedScreen } from "./components/NeutralizedScreen";
 
 
 type Tab = "cases" | "games" | "inventory" | "contract" | "leaderboard" | "achievements" | "market" | "profile";
@@ -98,7 +97,7 @@ export default function App() {
     return (
       <div className="app">
         <div className="banned-screen">
-          <div className="banned-icon" aria-hidden="true">⛔</div>
+          <img className="event-status-image" src="/02F74799-0122-48A2-8265-87EF88042BAB.png" alt="" draggable={false} />
           <h1 className="banned-title">Вы заблокированы</h1>
           <p className="banned-message">
             Ваш аккаунт заблокирован администратором. Доступ к сайту закрыт.
@@ -113,16 +112,12 @@ export default function App() {
     return <AuthScreen onAuthed={setState} />;
   }
 
-  if (state?.neutralized) {
-    return <NeutralizedScreen nickname={state.nickname} />;
-  }
-
   if (state && !state.nickname) {
     return <NicknameScreen onSaved={setState} />;
   }
 
   return (
-    <div className="app">
+    <div className={`app${state?.neutralized ? " app-neutralized" : ""}`}>
       {loadingScreenVisible && !loadError && (
         <div
           className={`loading-screen${state ? " loading-screen-exit" : ""}`}
