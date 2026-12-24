@@ -5,6 +5,7 @@ import {
   PvpDuel,
   PvpDrop,
   PvpLobby,
+  fetchState,
   pvpCancelDuel,
   pvpConfirmDuel,
   pvpCreateDuel,
@@ -68,12 +69,19 @@ export function PvpScreen({ state, onUpdate, onBack }: PvpScreenProps) {
     if (!duel) return;
     if (prevStatusRef.current === "waiting" && duel.status === "finished") {
       setReveal("opening");
-      const timer = window.setTimeout(() => setReveal("result"), 2200);
+      const timer = window.setTimeout(() => {
+        setReveal("result");
+        // Голда меняется и у победителя, и при ничьей — подтягиваем свежий баланс.
+        fetchState().then((fresh) => onUpdate(fresh)).catch(() => undefined);
+      }, 2200);
       prevStatusRef.current = duel.status;
       return () => window.clearTimeout(timer);
     }
     prevStatusRef.current = duel.status;
-    if (duel.status === "finished" && reveal === "idle") setReveal("result");
+    if (duel.status === "finished" && reveal === "idle") {
+      setReveal("result");
+      fetchState().then((fresh) => onUpdate(fresh)).catch(() => undefined);
+    }
   }, [duel?.status]);
 
   useEffect(() => {
@@ -314,8 +322,23 @@ function PvpDuelView({ state, duel, busy, error, reveal, onConfirm, onCancel, on
 
       {reveal === "opening" ? (
         <div className="pvp-opening" aria-live="polite">
-          <CaseCover caseKey={duel.caseKey} />
-          <p className="pvp-opening-text"><Loader2 className="spin" size={18} /> Открываем кейс...</p>
+          <div className="pvp-opening-cases">
+            <div className="pvp-opening-case pvp-opening-case-me">
+              <span className="pvp-opening-label">Твой кейс</span>
+              <span className="pvp-opening-case-box">
+                <CaseCover caseKey={duel.caseKey} />
+                <span className="pvp-opening-shake" />
+              </span>
+            </div>
+            <div className="pvp-opening-case pvp-opening-case-opponent">
+              <span className="pvp-opening-label">Кейс соперника</span>
+              <span className="pvp-opening-case-box">
+                <CaseCover caseKey={duel.caseKey} />
+                <span className="pvp-opening-shake" />
+              </span>
+            </div>
+          </div>
+          <p className="pvp-opening-text"><Loader2 className="spin" size={18} /> Открываем кейсы...</p>
         </div>
       ) : (
         <>

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
-import { findCase, rollCaseDrop } from "./catalog.ts";
+import { findCase, rollPvpCaseDrop } from "./catalog.ts";
 
 export class PvpRejected extends Error {}
 
@@ -335,7 +335,7 @@ async function resolveDuel(supabase: SupabaseClient, duel: JoinedDuel) {
   const caseView = findCase(duel.case_key);
   if (!caseView) fail("Кейс матча не найден.");
 
-  const drops = duel.pvp_duel_participants.map((row) => ({ row, drop: rollCaseDrop(duel.case_key, randomInt) }));
+  const drops = duel.pvp_duel_participants.map((row) => ({ row, drop: rollPvpCaseDrop(duel.case_key, randomInt) }));
 
   let winnerId: string | null = null;
   const [first, second] = drops;

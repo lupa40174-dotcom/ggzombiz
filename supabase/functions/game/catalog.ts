@@ -383,6 +383,44 @@ function rollRandomPrice(range: { min: number; max: number }, randomInt: (max: n
   return (minCents + randomInt(spanCents)) / 100;
 }
 
+// PvP-розыгрыш: у всех наград кейса равный шанс — действует только в этом режиме.
+export function rollPvpCaseDrop(caseKey: string, randomInt: (max: number) => number): CaseDrop {
+  const def = CASE_DEFS.find((candidate) => candidate.key === caseKey);
+  if (!def) throw new Error(`Case not found: ${caseKey}`);
+  const entries = Object.entries(def.weights);
+  const scaledEntries = entries.map(([key]) => [key, 1_000_000] as const);
+  const weightTotal = scaledEntries.reduce((sum, [, weight]) => sum + weight, 0);
+  const itemRoll = randomInt(weightTotal);
+  let cumulative = 0;
+  let selectedKey = scaledEntries[0][0];
+  for (const [key, weight] of scaledEntries) {
+    cumulative += weight;
+    if (itemRoll < cumulative) {
+      selectedKey = key;
+      break;
+    }
+  }
+  const item = ITEM_BY_KEY.get(selectedKey)!;
+  if ("priceRange" in item) {
+    return {
+      name: item.name,
+      rarity: item.rarity,
+      imageKey: item.key,
+      level: 1,
+      value: rollRandomPrice(item.priceRange, randomInt),
+      rewardType: item.rewardType ?? "gold",
+    };
+  }
+  return {
+    name: item.name,
+    rarity: item.rarity,
+    imageKey: item.key,
+    level: 1,
+    value: item.basePrice,
+    rewardType: item.rewardType ?? "gold",
+  };
+}
+
 export function rollCaseDrop(caseKey: string, randomInt: (max: number) => number, forcedRarity?: Rarity): CaseDrop {
   const def = CASE_DEFS.find((candidate) => candidate.key === caseKey) ??
     (caseKey === FREE_CASE_DEF.key ? FREE_CASE_DEF : undefined);
