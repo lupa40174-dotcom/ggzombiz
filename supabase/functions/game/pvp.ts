@@ -19,6 +19,7 @@ type ParticipantRow = {
   drop_json: PvpDrop | null;
   paid: boolean;
   refunded: boolean;
+  host_nickname?: string | null;
 };
 
 type DuelRow = {
@@ -57,6 +58,15 @@ export type PvpDuelState = {
   winnerId: string | null;
   iWon: boolean | null;
   isDraw: boolean;
+};
+
+export type PvpLobby = {
+  duelId: string;
+  caseKey: string;
+  caseName: string;
+  stake: number;
+  hostNickname: string | null;
+  createdAt: string;
 };
 
 function fail(message: string): never {
@@ -136,6 +146,53 @@ export async function getPvpDuelState(supabase: SupabaseClient, playerId: string
   if (state.me) state.me.nickname = nicknames.get(state.me.playerId) ?? null;
   if (state.opponent) state.opponent.nickname = nicknames.get(state.opponent.playerId) ?? null;
   return state;
+}
+
+export async function handleListLobbies(supabase: SupabaseClient, playerId: string): Promise<PvpLobby[]> {
+  await cleanupStaleDuels(supabase);
+  const { data, error } = await supabase
+    .from("pvp_duels")
+    .select(`${DUEL_COLUMNS}, pvp_duel_participants(${PARTICIPANT_COLUMNS})`)
+    .eq("status", "waiting")
+    .order("created_at", { ascending: true })
+    .limit(20);
+  if (error) throw error;
+  const lobbies: PvpLobby[] = [];
+  for (const duel of (data ?? []) as JoinedDuel[]) {
+    if (duel.pvp_duel_participants.length >= 2) continue;
+    if (duel.pvp_duel_participants.some((row) => row.player_id === playerId)) continue;
+    const caseView = findCase(duel.case_key);
+    if (!caseView || !caseView.available) continue;
+    lobbies.push({
+      duelId: duel.id,
+      caseKey: duel.case_key,
+      caseName: caseView.name,
+      stake: Number(duel.stake),
+      hostNickname: null,
+      createdAt: duel.created_at,
+    });
+  }
+  return lobbies;
+}
+
+export async function handleJoinLobby(supabase: SupabaseClient, playerId: string, body: Record<string, unknown>): Promise<PvpDuelState> {
+  const duelId = body.duelId;
+  if (typeof duelId !== "string") fail("Лобби не найдено.");
+  await cleanupStaleDuels(supabase);
+  const duel = await loadJoinedDuel(supabase, duelId);
+  if (!duel || duel.status !== "waiting") fail("Лобби уже недоступно.");
+  if (duel.pvp_duel_participants.some((row) => row.player_id === playerId)) {
+    return await getPvpDuelState(supabase, playerId, duelId);
+  }
+  if (duel.pvp_duel_participants.length >= 2) fail("Лобби уже занято.");
+
+  const slots = duel.pvp_duel_participants.map((row) => row.slot);
+  const slot = slots.includes(1) ? 2 : 1;
+  const { error: joinError } = await supabase
+    .from("pvp_duel_participants")
+    .insert({ duel_id: duelId, player_id: playerId, slot });
+  if (joinError) fail("Лобби уже занято.");
+  return await getPvpDuelState(supabase, playerId, duelId);
 }
 
 export async function handleCreateDuel(supabase: SupabaseClient, playerId: string, body: Record<string, unknown>): Promise<PvpDuelState> {

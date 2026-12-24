@@ -10,7 +10,7 @@ import {
   rollCaseDrop,
 } from "./catalog.ts";
 import { getMarketState, MarketRejected, placeMarketBet } from "./market.ts";
-import { PvpRejected, handleCancelDuel, handleConfirmDuel, handleCreateDuel, getPvpDuelState } from "./pvp.ts";
+import { PvpRejected, handleCancelDuel, handleConfirmDuel, handleCreateDuel, handleJoinLobby, handleListLobbies, getPvpDuelState } from "./pvp.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -1296,6 +1296,16 @@ async function handlePvpCreate(body: Record<string, unknown>) {
   return json({ duel: await handleCreateDuel(supabase, player.id, body) });
 }
 
+async function handlePvpLobbies(body: Record<string, unknown>) {
+  const player = await requirePvpPlayer(body);
+  return json({ lobbies: await handleListLobbies(supabase, player.id) });
+}
+
+async function handlePvpJoin(body: Record<string, unknown>) {
+  const player = await requirePvpPlayer(body);
+  return json({ duel: await handleJoinLobby(supabase, player.id, body) });
+}
+
 async function handlePvpConfirm(body: Record<string, unknown>) {
   const player = await requirePvpPlayer(body);
   const duel = await handleConfirmDuel(supabase, player.id, body);
@@ -1594,6 +1604,10 @@ Deno.serve(async (req: Request) => {
         return await handleMarketBet(body);
       case "pvp-create":
         return await handlePvpCreate(body);
+      case "pvp-lobbies":
+        return await handlePvpLobbies(body);
+      case "pvp-join":
+        return await handlePvpJoin(body);
       case "pvp-confirm":
         return await handlePvpConfirm(body);
       case "pvp-cancel":

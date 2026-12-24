@@ -451,6 +451,29 @@ export async function pvpFetchDuel(duelId: string): Promise<PvpDuel> {
   return duel;
 }
 
+export type PvpLobby = {
+  duelId: string;
+  caseKey: string;
+  caseName: string;
+  stake: number;
+  hostNickname: string | null;
+  createdAt: string;
+};
+
+export async function pvpFetchLobbies(): Promise<PvpLobby[]> {
+  const data = await callGame("pvp-lobbies");
+  const lobbies = data.lobbies as PvpLobby[] | undefined;
+  if (!Array.isArray(lobbies)) throw new Error(UNEXPECTED_RESPONSE);
+  return lobbies;
+}
+
+export async function pvpJoinLobby(duelId: string): Promise<PvpDuel> {
+  const data = await callGame("pvp-join", { duelId });
+  const duel = data.duel as PvpDuel | undefined;
+  if (!duel || typeof duel.duelId !== "string") throw new Error(UNEXPECTED_RESPONSE);
+  return duel;
+}
+
 export type PremiumTicketInput = {
   nickname: string;
   location: string;

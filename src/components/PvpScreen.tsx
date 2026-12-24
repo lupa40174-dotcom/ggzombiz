@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, Loader2, Swords, Trophy } from "lucide-react";
+import { ArrowLeft, Check, Loader2, Swords, Trophy, Users } from "lucide-react";
 import {
   GameState,
   PvpDuel,
   PvpDrop,
+  PvpLobby,
   pvpCancelDuel,
   pvpConfirmDuel,
   pvpCreateDuel,
   pvpFetchDuel,
+  pvpFetchLobbies,
+  pvpJoinLobby,
 } from "../lib/gameApi";
 import { GoldAmount } from "../components/GoldAmount";
-import { ItemThumb } from "../components/ItemThumb";
 import { CaseCover } from "../components/CaseCover";
+import { ItemThumb } from "../components/ItemThumb";
 import { RARITY_INFO } from "../lib/rarity";
 
 type PvpScreenProps = {
@@ -21,43 +24,67 @@ type PvpScreenProps = {
 };
 
 const STAKE_PRESETS = [10, 50, 100, 500, 1000];
-
 const PVP_CASE_KEYS = ["bomzh", "novichok", "reider", "farmer", "pervyi-general", "31-general", "syn-kuroko", "velikiy"];
 
 function formatGold(amount: number): string {
   return amount.toLocaleString("ru-RU", { maximumFractionDigits: 2 });
 }
 
-function pickableCases(state: GameState) {
-  return state.cases.filter((caseView) => PVP_CASE_KEYS.includes(caseView.key));
-}
+// Фазы матча на экране: лобби -> вскрытие кейса -> результат.
+type RevealPhase = "idle" | "opening" | "result";
 
 export function PvpScreen({ state, onUpdate, onBack }: PvpScreenProps) {
   const [duel, setDuel] = useState<PvpDuel | null>(null);
+  const [lobbies, setLobbies] = useState<PvpLobby[]>([]);
   const [caseKey, setCaseKey] = useState<string>(PVP_CASE_KEYS[0]);
   const [stake, setStake] = useState("10");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reveal, setReveal] = useState<RevealPhase>("idle");
   const pollRef = useRef<number | null>(null);
+  const prevStatusRef = useRef<string | null>(null);
 
-  const selectedCase = state.cases.find((caseView) => caseView.key === caseKey) ?? null;
+  useEffect(() => {
+    if (duel) return;
+    let alive = true;
+    const refresh = () => {
+      pvpFetchLobbies()
+        .then((next) => {
+          if (alive) setLobbies(next);
+        })
+        .catch(() => undefined);
+    };
+    refresh();
+    pollRef.current = window.setInterval(refresh, 4000);
+    return () => {
+      alive = false;
+      if (pollRef.current !== null) window.clearInterval(pollRef.current);
+      pollRef.current = null;
+    };
+  }, [duel]);
+
+  // Когда оба подтвердили, сервер сам разыгрывает дропы: показываем вскрытие кейса.
+  useEffect(() => {
+    if (!duel) return;
+    if (prevStatusRef.current === "waiting" && duel.status === "finished") {
+      setReveal("opening");
+      const timer = window.setTimeout(() => setReveal("result"), 2200);
+      prevStatusRef.current = duel.status;
+      return () => window.clearTimeout(timer);
+    }
+    prevStatusRef.current = duel.status;
+    if (duel.status === "finished" && reveal === "idle") setReveal("result");
+  }, [duel?.status]);
 
   useEffect(() => {
     if (!duel || duel.status === "finished") return;
-    pollRef.current = window.setInterval(() => {
+    const interval = window.setInterval(() => {
       pvpFetchDuel(duel.duelId)
         .then(setDuel)
         .catch(() => undefined);
     }, 3000);
-    return () => {
-      if (pollRef.current !== null) window.clearInterval(pollRef.current);
-      pollRef.current = null;
-    };
+    return () => window.clearInterval(interval);
   }, [duel?.duelId, duel?.status]);
-
-  const enterDuel = (next: PvpDuel | null) => {
-    setDuel(next);
-  };
 
   const createDuel = async () => {
     const parsedStake = Number(stake);
@@ -69,9 +96,27 @@ export function PvpScreen({ state, onUpdate, onBack }: PvpScreenProps) {
     setError(null);
     try {
       const { duel: created } = await pvpCreateDuel(caseKey, Math.round(parsedStake * 100) / 100);
-      if (created) enterDuel(created);
+      if (created) setDuel(created);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Не удалось создать матч.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const joinLobby = async (lobbyId: string) => {
+    const lobby = lobbies.find((entry) => entry.duelId === lobbyId);
+    if (lobby && lobby.stake > state.gold) {
+      setError("Недостаточно голды для ставки в этом лобби.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const joined = await pvpJoinLobby(lobbyId);
+      setDuel(joined);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Не удалось присоединиться.");
     } finally {
       setBusy(false);
     }
@@ -98,7 +143,9 @@ export function PvpScreen({ state, onUpdate, onBack }: PvpScreenProps) {
     setError(null);
     try {
       await pvpCancelDuel(duel.duelId);
-      enterDuel(null);
+      setDuel(null);
+      setReveal("idle");
+      prevStatusRef.current = null;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Не удалось выйти из лобби.");
     } finally {
@@ -113,9 +160,14 @@ export function PvpScreen({ state, onUpdate, onBack }: PvpScreenProps) {
         duel={duel}
         busy={busy}
         error={error}
+        reveal={reveal}
         onConfirm={confirmStake}
         onCancel={cancelLobby}
-        onBack={() => enterDuel(null)}
+        onBack={() => {
+          setDuel(null);
+          setReveal("idle");
+          prevStatusRef.current = null;
+        }}
       />
     );
   }
@@ -135,13 +187,42 @@ export function PvpScreen({ state, onUpdate, onBack }: PvpScreenProps) {
         <span className="case-category-count"><Swords size={20} /></span>
       </div>
 
+      {lobbies.length > 0 && (
+        <section className="trial-start-panel pvp-setup-panel">
+          <div>
+            <span className="eyebrow">СВОБОДНЫЕ ЛОББИ</span>
+            <h2>Присоединись к сопернику</h2>
+            <p>Ставка спишется после твоего подтверждения — баланс должен покрывать ставку лобби.</p>
+          </div>
+          <div className="pvp-lobby-list">
+            {lobbies.map((lobby) => (
+              <div key={lobby.duelId} className="pvp-lobby-row">
+                <span className="pvp-lobby-info">
+                  <strong>{lobby.caseName}</strong>
+                  <span>Ставка <GoldAmount amount={lobby.stake} /></span>
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-primary pvp-join-button"
+                  onClick={() => joinLobby(lobby.duelId)}
+                  disabled={busy || lobby.stake > state.gold}
+                >
+                  <Users size={16} /> Войти
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="trial-start-panel pvp-setup-panel">
         <div>
-          <span className="eyebrow">ШАГ 1 · КЕЙС</span>
-          <h2>Выбери кейс битвы</h2>
+          <span className="eyebrow">СВОЁ ЛОББИ</span>
+          <h2>Выбери кейс и ставку</h2>
+          <p>Ставка спишется только после подтверждения. Игра начнётся, когда подтвердят оба игрока.</p>
         </div>
         <div className="pvp-case-grid">
-          {pickableCases(state).map((caseView) => (
+          {state.cases.filter((caseView) => PVP_CASE_KEYS.includes(caseView.key)).map((caseView) => (
             <button
               key={caseView.key}
               type="button"
@@ -154,19 +235,6 @@ export function PvpScreen({ state, onUpdate, onBack }: PvpScreenProps) {
               <span className="pvp-case-price"><GoldAmount amount={caseView.price} /></span>
             </button>
           ))}
-        </div>
-        {selectedCase && (
-          <p className="hint pvp-case-hint">
-            В матче оба игрока открывают кейс «{selectedCase.name}». Дроп сравнивается по стоимости в голде.
-          </p>
-        )}
-      </section>
-
-      <section className="trial-start-panel pvp-setup-panel">
-        <div>
-          <span className="eyebrow">ШАГ 2 · СТАВКА</span>
-          <h2>Выбери сумму и подтверди</h2>
-          <p>Ставка спишется только после твоего подтверждения. Игра начнётся, когда подтвердят оба игрока.</p>
         </div>
         <div className="pvp-stake-presets">
           {STAKE_PRESETS.map((preset) => (
@@ -194,7 +262,7 @@ export function PvpScreen({ state, onUpdate, onBack }: PvpScreenProps) {
         {error && <p className="form-error trial-error">{error}</p>}
         <button type="button" className="btn btn-primary pvp-enter-button" onClick={createDuel} disabled={busy}>
           {busy ? <Loader2 className="spin" size={18} /> : <Swords size={18} />}
-          {busy ? "Ищем соперника..." : "Подтвердить и найти соперника"}
+          {busy ? "Создаём лобби..." : "Создать лобби"}
         </button>
       </section>
     </section>
@@ -206,12 +274,13 @@ type PvpDuelViewProps = {
   duel: PvpDuel;
   busy: boolean;
   error: string | null;
+  reveal: RevealPhase;
   onConfirm: () => void;
   onCancel: () => void;
   onBack: () => void;
 };
 
-function PvpDuelView({ state, duel, busy, error, onConfirm, onCancel, onBack }: PvpDuelViewProps) {
+function PvpDuelView({ state, duel, busy, error, reveal, onConfirm, onCancel, onBack }: PvpDuelViewProps) {
   const me = duel.me;
   const opponent = duel.opponent;
   const iConfirmed = me?.confirmed ?? false;
@@ -219,10 +288,16 @@ function PvpDuelView({ state, duel, busy, error, onConfirm, onCancel, onBack }: 
   const waitingForOpponent = duel.status === "waiting" && (!opponent || !opponentConfirmed);
   const finished = duel.status === "finished";
   const pot = duel.stake * 2;
+  const showResult = finished && reveal === "result";
 
   return (
     <section className="games-screen pvp-screen" aria-label="PvP матч">
-      <button type="button" className="trial-back-button" onClick={finished ? onBack : onCancel} disabled={busy && !finished}>
+      <button
+        type="button"
+        className="trial-back-button"
+        onClick={finished ? onBack : onCancel}
+        disabled={busy || (reveal === "opening")}
+      >
         <ArrowLeft size={18} /> {finished ? "В меню" : "Выйти из лобби"}
       </button>
 
@@ -237,71 +312,82 @@ function PvpDuelView({ state, duel, busy, error, onConfirm, onCancel, onBack }: 
         </div>
       </div>
 
-      <div className="pvp-sides">
-        <PvpSideCard
-          title="Ты"
-          nickname={state.nickname}
-          confirmed={iConfirmed}
-          paid={iConfirmed}
-          drop={me?.drop ?? null}
-          accent="me"
-          finished={finished}
-        />
-        <div className="pvp-vs" aria-hidden="true">
-          {finished ? <Trophy size={26} /> : <Swords size={26} />}
-          <span>VS</span>
+      {reveal === "opening" ? (
+        <div className="pvp-opening" aria-live="polite">
+          <CaseCover caseKey={duel.caseKey} />
+          <p className="pvp-opening-text"><Loader2 className="spin" size={18} /> Открываем кейс...</p>
         </div>
-        <PvpSideCard
-          title="Соперник"
-          nickname={opponent?.nickname ?? null}
-          confirmed={opponentConfirmed}
-          paid={opponent?.confirmed ?? false}
-          drop={opponent?.drop ?? null}
-          accent="opponent"
-          finished={finished}
-        />
-      </div>
-
-      {!finished && (
-        <section className="trial-start-panel pvp-status-panel" aria-live="polite">
-          {waitingForOpponent ? (
-            <p className="pvp-status-line"><Loader2 className="spin" size={18} /> Ждём соперника...</p>
-          ) : !iConfirmed ? (
-            <button type="button" className="btn btn-primary pvp-enter-button" onClick={onConfirm} disabled={busy}>
-              {busy ? "Списываем ставку..." : `Подтвердить ставку ${formatGold(duel.stake)} голды`}
-            </button>
-          ) : (
-            <p className="pvp-status-line"><Check size={18} /> Ставка подтверждена. Открытие сразу после подтверждения соперника.</p>
-          )}
-          {error && <p className="form-error trial-error">{error}</p>}
-        </section>
-      )}
-
-      {finished && (
-        <section className={`trial-result-card ${duel.isDraw ? "trial-result-loss" : duel.iWon ? "trial-result-win" : "trial-result-loss"}`} aria-live="polite">
-          <span className="trial-result-icon">{duel.isDraw ? <Swords size={32} /> : duel.iWon ? <Trophy size={32} /> : <Check size={32} />}</span>
-          <div>
-            <span className="eyebrow">{duel.isDraw ? "НИЧЬЯ" : duel.iWon ? "ПОБЕДА" : "ПОРАЖЕНИЕ"}</span>
-            <h2>
-              {duel.isDraw
-                ? "Ничья — ставки возвращены"
-                : duel.iWon
-                  ? `Ты забрал банк ${formatGold(pot)} голды`
-                  : "Соперник забрал банк"}
-            </h2>
-            <p>
-              {duel.isDraw
-                ? "Дропы равны по стоимости. Обе ставки вернулись на баланс."
-                : `Твой дроп: ${formatGold(me?.dropValue ?? 0)} · Дроп соперника: ${formatGold(opponent?.dropValue ?? 0)}.`}
-            </p>
+      ) : (
+        <>
+          <div className="pvp-sides">
+            <PvpSideCard
+              title="Ты"
+              nickname={state.nickname}
+              confirmed={iConfirmed}
+              drop={showResult ? me?.drop ?? null : null}
+              dropValue={showResult ? me?.dropValue ?? null : null}
+              accent="me"
+              finished={showResult}
+            />
+            <div className="pvp-vs" aria-hidden="true">
+              {showResult ? <Trophy size={26} /> : <Swords size={26} />}
+              <span>VS</span>
+            </div>
+            <PvpSideCard
+              title="Соперник"
+              nickname={opponent?.nickname ?? null}
+              confirmed={opponentConfirmed}
+              drop={showResult ? opponent?.drop ?? null : null}
+              dropValue={showResult ? opponent?.dropValue ?? null : null}
+              accent="opponent"
+              finished={showResult}
+            />
           </div>
-          <button type="button" className="btn btn-primary" onClick={onBack}>
-            Новый матч
-          </button>
-        </section>
-      )}
 
-      {error && !finished && <p className="form-error trial-error">{error}</p>}
+          {!finished && (
+            <section className="trial-start-panel pvp-status-panel" aria-live="polite">
+              {!iConfirmed ? (
+                <button type="button" className="btn btn-primary pvp-enter-button" onClick={onConfirm} disabled={busy}>
+                  {busy ? "Списываем ставку..." : `Подтвердить ставку ${formatGold(duel.stake)} голды`}
+                </button>
+              ) : (
+                <p className="pvp-status-line">
+                  {waitingForOpponent
+                    ? <><Loader2 className="spin" size={18} /> Ждём подтверждения соперника...</>
+                    : <><Check size={18} /> Оба подтвердили. Открываем кейс...</>}
+                </p>
+              )}
+              {error && <p className="form-error trial-error">{error}</p>}
+            </section>
+          )}
+
+          {showResult && (
+            <section className={`trial-result-card ${duel.isDraw ? "trial-result-loss" : duel.iWon ? "trial-result-win" : "trial-result-loss"}`} aria-live="polite">
+              <span className="trial-result-icon">{duel.isDraw ? <Swords size={32} /> : duel.iWon ? <Trophy size={32} /> : <Check size={32} />}</span>
+              <div>
+                <span className="eyebrow">{duel.isDraw ? "НИЧЬЯ" : duel.iWon ? "ПОБЕДА" : "ПОРАЖЕНИЕ"}</span>
+                <h2>
+                  {duel.isDraw
+                    ? "Ничья — ставки возвращены"
+                    : duel.iWon
+                      ? `Ты забрал банк ${formatGold(pot)} голды`
+                      : "Соперник забрал банк"}
+                </h2>
+                <p>
+                  {duel.isDraw
+                    ? "Дропы равны по стоимости. Обе ставки вернулись на баланс."
+                    : `Твой дроп: ${formatGold(me?.dropValue ?? 0)} · Дроп соперника: ${formatGold(opponent?.dropValue ?? 0)}.`}
+                </p>
+              </div>
+              <button type="button" className="btn btn-primary" onClick={onBack}>
+                Новый матч
+              </button>
+            </section>
+          )}
+
+          {error && !finished && <p className="form-error trial-error">{error}</p>}
+        </>
+      )}
     </section>
   );
 }
@@ -310,25 +396,25 @@ type PvpSideCardProps = {
   title: string;
   nickname: string | null;
   confirmed: boolean;
-  paid: boolean;
   drop: PvpDrop | null;
+  dropValue: number | null;
   accent: "me" | "opponent";
   finished: boolean;
 };
 
-function PvpSideCard({ title, nickname, confirmed, paid, drop, accent, finished }: PvpSideCardProps) {
+function PvpSideCard({ title, nickname, confirmed, drop, dropValue, accent, finished }: PvpSideCardProps) {
   return (
     <div className={`pvp-side-card pvp-side-${accent}${confirmed ? " is-confirmed" : ""}`}>
       <span className="pvp-side-title">{title}</span>
       <strong className="pvp-side-nickname">{nickname ?? "Ожидание..."}</strong>
       <span className="pvp-side-status">
-        {paid ? <Check size={14} /> : confirmed ? <Check size={14} /> : "—"} {paid || confirmed ? "Готов" : "Не готов"}
+        {confirmed ? <Check size={14} /> : "—"} {confirmed ? "Готов" : "Не готов"}
       </span>
       {finished && drop && (
         <div className="pvp-side-drop">
           <ItemThumb imageKey={drop.imageKey} name={drop.name} rarity={drop.rarity} size="md" />
-          <span className="pvp-side-drop-value" style={{ borderColor: RARITY_INFO[drop.rarity]?.color }}>
-            {drop.name} · {formatGold(drop.value)} голды
+          <span className="pvp-side-drop-value">
+            {drop.name} · {formatGold(dropValue ?? drop.value)} голды
           </span>
         </div>
       )}
