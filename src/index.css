@@ -3243,6 +3243,49 @@ input {
   margin-top: 16px;
 }
 
+.admin-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 420px;
+  width: 100%;
+}
+
+.admin-menu-item {
+  padding: 18px 24px;
+  font-size: 18px;
+  font-family: "Oswald", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  text-align: left;
+}
+
+.admin-back {
+  align-self: flex-start;
+  margin-bottom: 8px;
+}
+
+.admin-player-lookup {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.admin-player-lookup .text-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-player-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--radius-sm);
+  background: var(--neutral-800);
+  margin-top: 8px;
+}
+
 .leaderboard-screen {
   display: flex;
   flex-direction: column;

@@ -5,8 +5,6 @@ import { FreeCaseCard } from "../components/FreeCaseCard";
 import { CaseView, GameState, RankUp } from "../lib/gameApi";
 import { GoldAmount } from "../components/GoldAmount";
 
-const HERO_IMAGE = "https://images.pexels.com/photos/4874342/pexels-photo-4874342.jpeg?auto=compress&cs=tinysrgb&h=650&w=940";
-
 type CasesScreenProps = {
   state: GameState;
   onUpdate: (state: GameState) => void;
@@ -141,14 +139,6 @@ export function CasesScreen({ state, onUpdate, onRankUp }: CasesScreenProps) {
 
   return (
     <section className="cases-screen">
-      <div className="hero" style={{ backgroundImage: `url(${HERO_IMAGE})` }}>
-        <div className="hero-overlay">
-          <span className="eyebrow pixel-brand">GGZOMBIX</span>
-          <h1 className="hero-title">Кейсы</h1>
-          <p className="hero-subtitle">Открывайте кейсы за голду и выбивайте редкие награды</p>
-        </div>
-      </div>
-
       <section className="case-category case-category-free">
         <div className="section-head">
           <div>
