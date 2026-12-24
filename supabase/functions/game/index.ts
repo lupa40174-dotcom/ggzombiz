@@ -10,6 +10,7 @@ import {
   rollCaseDrop,
 } from "./catalog.ts";
 import { getMarketState, MarketRejected, placeMarketBet } from "./market.ts";
+import { PvpRejected, handleCancelDuel, handleConfirmDuel, handleCreateDuel, getPvpDuelState } from "./pvp.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -1278,6 +1279,38 @@ async function handleMarketBet(body: Record<string, unknown>) {
   return json(await placeMarketBet(supabase, player.id, body));
 }
 
+async function requirePvpPlayer(body: { token?: unknown }) {
+  const player = await requirePlayer(body.token);
+  requireNotNeutralized(player);
+  return player;
+}
+
+async function handlePvpState(body: Record<string, unknown>) {
+  const player = await requirePvpPlayer(body);
+  if (typeof body.duelId !== "string") throw new BadRequest("Матч не найден.");
+  return json({ duel: await getPvpDuelState(supabase, player.id, body.duelId) });
+}
+
+async function handlePvpCreate(body: Record<string, unknown>) {
+  const player = await requirePvpPlayer(body);
+  return json({ duel: await handleCreateDuel(supabase, player.id, body) });
+}
+
+async function handlePvpConfirm(body: Record<string, unknown>) {
+  const player = await requirePvpPlayer(body);
+  const duel = await handleConfirmDuel(supabase, player.id, body);
+  const refreshed = await loadPlayerById(player.id);
+  if (!refreshed) throw new Error("Player disappeared during pvp confirm");
+  return json({ duel, ...(await buildState(refreshed)) });
+}
+
+async function handlePvpCancel(body: Record<string, unknown>) {
+  const player = await requirePvpPlayer(body);
+  const duel = await handleCancelDuel(supabase, player.id, body);
+  if (!duel) return json({ duel: null });
+  return json({ duel });
+}
+
 async function handleCreatePremiumTicket(body: Record<string, unknown>) {
   const player = await requirePlayer(body.token);
   requireNotNeutralized(player);
@@ -1559,6 +1592,14 @@ Deno.serve(async (req: Request) => {
         return await handleMarketState(body);
       case "market-bet":
         return await handleMarketBet(body);
+      case "pvp-create":
+        return await handlePvpCreate(body);
+      case "pvp-confirm":
+        return await handlePvpConfirm(body);
+      case "pvp-cancel":
+        return await handlePvpCancel(body);
+      case "pvp-state":
+        return await handlePvpState(body);
       case "auth-signup":
         return await handleAuthSignup(body);
       case "auth-signin":
@@ -1577,7 +1618,7 @@ Deno.serve(async (req: Request) => {
     if (err instanceof NeutralizedError) {
       return json({ error: err.message, neutralized: true }, 403);
     }
-    if (err instanceof BadRequest || err instanceof MarketRejected) {
+    if (err instanceof BadRequest || err instanceof MarketRejected || err instanceof PvpRejected) {
       return json({ error: err.message }, 400);
     }
     console.error(err);

@@ -399,6 +399,58 @@ export async function placeMarketBet(direction: MarketDirection, stake: number):
   return { market, gold: data.gold };
 }
 
+export type PvpDrop = { name: string; value: number; imageKey: string; rarity: Rarity };
+
+export type PvpSide = {
+  playerId: string;
+  nickname: string | null;
+  confirmed: boolean;
+  drop: PvpDrop | null;
+  dropValue: number | null;
+};
+
+export type PvpDuel = {
+  duelId: string;
+  caseKey: string;
+  caseName: string;
+  stake: number;
+  status: "waiting" | "finished";
+  pot: number;
+  serverTime: string;
+  me: PvpSide | null;
+  opponent: PvpSide | null;
+  winnerId: string | null;
+  iWon: boolean | null;
+  isDraw: boolean;
+};
+
+export async function pvpCreateDuel(caseKey: string, stake: number): Promise<{ duel: PvpDuel | null; state?: GameState }> {
+  const data = await callGame("pvp-create", { caseKey, stake });
+  const duel = data.duel as PvpDuel | undefined;
+  if (!duel || typeof duel.duelId !== "string") throw new Error(UNEXPECTED_RESPONSE);
+  return { duel, state: data.token !== undefined ? readState(data) : undefined };
+}
+
+export async function pvpConfirmDuel(duelId: string): Promise<{ duel: PvpDuel | null; state?: GameState }> {
+  const data = await callGame("pvp-confirm", { duelId });
+  const duel = (data.duel ?? null) as PvpDuel | null;
+  if (duel && typeof duel.duelId !== "string") throw new Error(UNEXPECTED_RESPONSE);
+  return { duel, state: data.token !== undefined ? readState(data) : undefined };
+}
+
+export async function pvpCancelDuel(duelId: string): Promise<{ duel: PvpDuel | null }> {
+  const data = await callGame("pvp-cancel", { duelId });
+  const duel = (data.duel ?? null) as PvpDuel | null;
+  return { duel };
+}
+
+export async function pvpFetchDuel(duelId: string): Promise<PvpDuel> {
+  const data = await callGame("pvp-state", { duelId });
+  const duel = data.duel as PvpDuel | undefined;
+  if (!duel || typeof duel.duelId !== "string") throw new Error(UNEXPECTED_RESPONSE);
+  return duel;
+}
+
 export type PremiumTicketInput = {
   nickname: string;
   location: string;
