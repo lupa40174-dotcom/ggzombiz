@@ -5,6 +5,7 @@ export class PvpRejected extends Error {}
 
 const MIN_STAKE = 10;
 const MAX_STAKE = 100000;
+const WAITING_TIMEOUT_MS = 5 * 60 * 1000;
 const PARTICIPANT_COLUMNS = "id, duel_id, player_id, slot, confirmed, drop_value, drop_json, paid, refunded";
 const DUEL_COLUMNS = "id, case_key, stake, status, winner_id, pot, created_at, finished_at";
 
@@ -143,6 +144,8 @@ export async function handleCreateDuel(supabase: SupabaseClient, playerId: strin
   if (!caseView || !caseView.available || caseView.category !== "main") fail("Выберите доступный кейс для матча.");
   const stake = body.stake;
   if (!isMoney(stake) || stake < MIN_STAKE || stake > MAX_STAKE) fail(`Ставка от ${MIN_STAKE} до ${MAX_STAKE} голды.`);
+
+  await cleanupStaleDuels(supabase);
 
   // Если игрок уже ждёт в другом лобби — возвращаем его матч.
   const existing = await findMyActiveDuel(supabase, playerId);
@@ -313,8 +316,7 @@ async function resolveDuel(supabase: SupabaseClient, duel: JoinedDuel) {
   if (finishError) throw finishError;
 }
 
-export async function handleCancelDuel(supabase: SupabaseClient, playerId: string, body: Record<string, unknown>): Promise<PvpDuelState | null> {
-  const duelId = body.duelId;
+export async function handleCancelDuel(supabase: SupabaseClient, playerId: string, body: Record<string, unknown>): Promise<PvpDuelState | null> {  const duelId = body.duelId;
   if (typeof duelId !== "string") fail("Матч не найден.");
   const duel = await loadJoinedDuel(supabase, duelId);
   if (!duel) fail("Матч не найден.");
@@ -352,4 +354,28 @@ async function payGold(supabase: SupabaseClient, playerId: string, amount: numbe
 
 function randomInt(max: number) {
   return crypto.getRandomValues(new Uint32Array(1))[0] % max;
+}
+
+// Чистка зависших лобби: если второй игрок так и не пришёл, матч удаляется
+// и оплаченная ставка возвращается. Вызывается при каждом поиске матча.
+export async function cleanupStaleDuels(supabase: SupabaseClient) {
+  const cutoff = new Date(Date.now() - WAITING_TIMEOUT_MS).toISOString();
+  const { data: stale, error } = await supabase
+    .from("pvp_duels")
+    .select(`${DUEL_COLUMNS}, pvp_duel_participants(${PARTICIPANT_COLUMNS})`)
+    .eq("status", "waiting")
+    .lt("created_at", cutoff)
+    .limit(10);
+  if (error) throw error;
+  for (const duel of (stale ?? []) as JoinedDuel[]) {
+    const { error: deleteError } = await supabase
+      .from("pvp_duels")
+      .delete()
+      .eq("id", duel.id)
+      .eq("status", "waiting");
+    if (deleteError) continue;
+    for (const row of duel.pvp_duel_participants) {
+      if (row.paid) await payGold(supabase, row.player_id, Number(duel.stake));
+    }
+  }
 }

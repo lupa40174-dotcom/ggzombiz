@@ -5918,3 +5918,212 @@ textarea::placeholder {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* ===== PvP режим ===== */
+
+.pvp-case-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
+}
+
+.pvp-case-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border: 2px solid var(--neutral-700);
+  border-radius: var(--radius-sm);
+  background: var(--neutral-800);
+  color: var(--neutral-100);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+}
+
+.pvp-case-option:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary-500);
+}
+
+.pvp-case-option.is-selected {
+  border-color: var(--primary-400);
+  background: rgba(150, 204, 86, 0.14);
+}
+
+.pvp-case-name {
+  font-weight: 600;
+  font-size: 13px;
+  text-align: center;
+}
+
+.pvp-case-price {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent-400);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pvp-case-hint {
+  margin-top: 10px;
+}
+
+.pvp-stake-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pvp-stake-chip {
+  padding: 8px 16px;
+  border: 2px solid var(--neutral-700);
+  border-radius: 999px;
+  background: var(--neutral-800);
+  color: var(--neutral-100);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.pvp-stake-chip:hover {
+  border-color: var(--primary-500);
+}
+
+.pvp-stake-chip.is-selected {
+  border-color: var(--primary-400);
+  background: rgba(150, 204, 86, 0.16);
+}
+
+.pvp-enter-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.pvp-duel-hero {
+  aspect-ratio: auto;
+  padding: 28px 20px;
+}
+
+.pvp-sides {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 10px;
+  align-items: stretch;
+  margin-top: 16px;
+}
+
+.pvp-side-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 12px;
+  border: 2px solid var(--neutral-700);
+  border-radius: var(--radius);
+  background: var(--neutral-800);
+  text-align: center;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.pvp-side-card.is-confirmed {
+  border-color: var(--primary-500);
+}
+
+.pvp-side-me.is-confirmed {
+  box-shadow: 0 0 18px rgba(150, 204, 86, 0.22);
+}
+
+.pvp-side-opponent.is-confirmed {
+  box-shadow: 0 0 18px rgba(125, 211, 252, 0.2);
+}
+
+.pvp-side-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--neutral-300);
+}
+
+.pvp-side-nickname {
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.pvp-side-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--neutral-300);
+}
+
+.pvp-side-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.pvp-side-drop-value {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pvp-side-drop-empty {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--neutral-300);
+}
+
+.pvp-vs {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--accent-400);
+  font-family: "Oswald", sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+}
+
+.pvp-status-panel {
+  margin-top: 16px;
+}
+
+.pvp-status-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.spin {
+  animation: pvp-spin 1s linear infinite;
+}
+
+@keyframes pvp-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 560px) {
+  .pvp-sides {
+    grid-template-columns: 1fr;
+  }
+
+  .pvp-vs {
+    flex-direction: row;
+  }
+}

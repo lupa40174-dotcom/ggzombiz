@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { ArrowLeft, Castle, Check, ChevronRight, DoorOpen, Gamepad2, Lock, Skull, Sparkles } from "lucide-react";
+import { ArrowLeft, Castle, Check, ChevronRight, DoorOpen, Gamepad2, Lock, Skull, Sparkles, Swords } from "lucide-react";
 import { GameState, TrialResult, pickTrialDoor, startTrial } from "../lib/gameApi";
+import { PvpScreen } from "../components/PvpScreen";
 import { GoldAmount } from "../components/GoldAmount";
 
 type GamesScreenProps = {
@@ -8,7 +9,7 @@ type GamesScreenProps = {
   onUpdate: (state: GameState) => void;
 };
 
-type View = "list" | "difficulty" | "trial";
+type View = "list" | "difficulty" | "trial" | "pvp";
 type DoorPhase = "opening" | "success" | "danger" | null;
 
 const LEVELS = [
@@ -113,8 +114,21 @@ export function GamesScreen({ state, onUpdate }: GamesScreenProps) {
             <h1 className="section-title">Игры</h1>
             <p className="hint">Выбери игру и проверь, насколько далеко сможешь пройти.</p>
           </div>
-          <span className="case-category-count">1</span>
+          <span className="case-category-count">2</span>
         </div>
+
+        <button type="button" className="game-list-card" onClick={() => setView("pvp")}>
+          <img src="/23A01851-74E5-4797-8E7B-4BB53AD4BB2C.png" alt="PvP режим" draggable={false} />
+          <span className="game-list-shade" />
+          <span className="game-list-content">
+            <span className="game-list-icon"><Swords size={30} strokeWidth={1.8} /></span>
+            <span>
+              <strong>Режим PvP</strong>
+              <span>Дуэль кейсов · Банк до x2</span>
+            </span>
+            <ChevronRight className="game-list-arrow" size={30} />
+          </span>
+        </button>
 
         <button type="button" className="game-list-card" onClick={() => setView("difficulty")}>
           <img src="/03FF5DA3-5DE2-4DFB-BD35-5E6C580A29C5.png" alt="Дворец испытаний" draggable={false} />
@@ -129,6 +143,16 @@ export function GamesScreen({ state, onUpdate }: GamesScreenProps) {
           </span>
         </button>
       </section>
+    );
+  }
+
+  if (view === "pvp") {
+    return (
+      <PvpScreen
+        state={state}
+        onUpdate={onUpdate}
+        onBack={() => setView("list")}
+      />
     );
   }
 
