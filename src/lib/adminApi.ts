@@ -60,7 +60,7 @@ export function signUp(email: string, password: string) {
 
 async function callAdmin(
   accessToken: string,
-  action: "list" | "complete" | "cancel" | "ban" | "unban" | "neutralize" | "unneutralize" | "hide-player" | "maintenance" | "maintenance-status" | "showcase-create" | "showcase-list-products" | "showcase-delete" | "showcase-purchases" | "notifications" | "notification-read" | "player-info" | "player-ban" | "player-unban" | "player-neutralize" | "player-unneutralize",
+  action: "list" | "complete" | "cancel" | "ban" | "unban" | "neutralize" | "unneutralize" | "hide-player" | "maintenance" | "maintenance-status" | "showcase-create" | "showcase-list-products" | "showcase-delete" | "showcase-purchases" | "notifications" | "notification-read",
   ticketId?: string,
   playerToken?: string,
   extra?: Record<string, unknown>,
@@ -140,24 +140,6 @@ export async function fetchMaintenanceState(accessToken: string): Promise<boolea
   const data = await callAdmin(accessToken, "maintenance-status");
   return data.enabled === true;
 }
-
-export type AdminPlayerInfo = { playerNumber: number; nickname: string | null; isBanned: boolean; isNeutralized: boolean };
-
-export async function fetchPlayerInfo(accessToken: string, playerNumber: number): Promise<AdminPlayerInfo> {
-  const data = await callAdmin(accessToken, "player-info", undefined, undefined, { playerNumber });
-  const player = data.player as AdminPlayerInfo | undefined;
-  if (!player || typeof player.playerNumber !== "number") throw new Error(UNEXPECTED_RESPONSE);
-  return player;
-}
-
-export async function setPlayerBan(accessToken: string, playerNumber: number, ban: boolean) {
-  await callAdmin(accessToken, ban ? "player-ban" : "player-unban", undefined, undefined, { playerNumber });
-}
-
-export async function setPlayerNeutralized(accessToken: string, playerNumber: number, neutralized: boolean) {
-  await callAdmin(accessToken, neutralized ? "player-neutralize" : "player-unneutralize", undefined, undefined, { playerNumber });
-}
-
 
 export type ShowcaseAdminProduct = {
   id: string;

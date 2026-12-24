@@ -238,66 +238,6 @@ async function handleUnban(ticketId: string) {
   return json({ ok: true });
 }
 
-async function loadPlayerByNumber(raw: unknown) {
-  const num = typeof raw === "string" ? Number(raw) : raw;
-  if (typeof num !== "number" || !Number.isInteger(num) || num < 10) {
-    throw new BadRequest("Укажите ID игрока (число от 10 и выше).");
-  }
-  const { data: player, error } = await supabase
-    .from("players")
-    .select("id, device_id, is_banned, is_neutralized, nickname")
-    .eq("player_number", num)
-    .maybeSingle();
-  if (error) throw error;
-  if (!player) throw new BadRequest(`Игрок с ID ${num} не найден.`);
-  return player;
-}
-
-async function applyPlayerBan(player: { id: string; device_id: string | null }, ban: boolean) {
-  const { error } = await supabase.from("players").update({ is_banned: ban }).eq("id", player.id);
-  if (error) throw error;
-  if (player.device_id) {
-    const { error: deviceError } = await supabase
-      .from("players")
-      .update({ is_banned: ban })
-      .eq("device_id", player.device_id);
-    if (deviceError) throw deviceError;
-  }
-  if (ban) {
-    const { data: openTickets, error: ticketsError } = await supabase
-      .from("deal_tickets")
-      .select("id, kind, held_items")
-      .eq("player_id", player.id)
-      .eq("status", "in_progress");
-    if (ticketsError) throw ticketsError;
-
-    if (openTickets && openTickets.length > 0) {
-      const { error: rejectError } = await supabase
-        .from("deal_tickets")
-        .update({ status: "rejected" })
-        .in("id", openTickets.map((t) => t.id));
-      if (rejectError) throw rejectError;
-
-      for (const t of openTickets) {
-        if (t.kind === "withdraw" && Array.isArray(t.held_items) && t.held_items.length > 0) {
-          const { error: restoreError } = await supabase
-            .from("loot_items")
-            .upsert(t.held_items, { onConflict: "id" });
-          if (restoreError) throw restoreError;
-        }
-      }
-    }
-  }
-}
-
-async function applyPlayerNeutralize(player: { id: string }, neutralized: boolean) {
-  const updates = neutralized
-    ? { is_neutralized: true, profile_frame: null, nickname_emoji: null, nickname_color: null }
-    : { is_neutralized: false };
-  const { error } = await supabase.from("players").update(updates).eq("id", player.id);
-  if (error) throw error;
-}
-
 function parseRequiredText(value: unknown, maxLen: number, label: string): string {
   if (typeof value !== "string") throw new BadRequest(label);
   const trimmed = value.trim();
@@ -417,18 +357,6 @@ Deno.serve(async (req: Request) => {
     if (body.action === "notification-read") return await handleNotificationRead(body);
     if (body.action === "maintenance") return await handleMaintenance(body);
     if (body.action === "maintenance-status") return await handleMaintenanceStatus();
-
-    if (body.action === "player-info" || body.action === "player-ban" || body.action === "player-unban" || body.action === "player-neutralize" || body.action === "player-unneutralize") {
-      const player = await loadPlayerByNumber(body.playerNumber);
-      if (body.action === "player-info") {
-        return json({ player: { playerNumber: Number(player.player_number ?? body.playerNumber), nickname: player.nickname, isBanned: player.is_banned === true, isNeutralized: player.is_neutralized === true } });
-      }
-      if (body.action === "player-ban") await applyPlayerBan(player, true);
-      if (body.action === "player-unban") await applyPlayerBan(player, false);
-      if (body.action === "player-neutralize") await applyPlayerNeutralize(player, true);
-      if (body.action === "player-unneutralize") await applyPlayerNeutralize(player, false);
-      return json({ ok: true, player: { playerNumber: Number(player.player_number ?? body.playerNumber), nickname: player.nickname, isBanned: body.action === "player-ban", isNeutralized: body.action === "player-neutralize" } });
-    }
 
     if (typeof body.ticketId !== "string" || !UUID_PATTERN.test(body.ticketId)) {
       throw new BadRequest("Некорректный тикет.");

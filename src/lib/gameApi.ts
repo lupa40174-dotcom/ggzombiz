@@ -134,7 +134,6 @@ export type TrialResult = {
 
 export type GameState = {
   token: string;
-  playerId: number | null;
   nickname: string | null;
   nicknameEmoji: NicknameEmoji | null;
   nicknameColor: NicknameColor | null;
@@ -194,7 +193,6 @@ function isGameState(data: unknown): data is GameState {
   const candidate = data as Partial<GameState>;
   return (
     typeof candidate.token === "string" &&
-    (candidate.playerId === undefined || candidate.playerId === null || typeof candidate.playerId === "number") &&
     typeof candidate.gold === "number" &&
     typeof candidate.stars === "number" &&
     typeof candidate.searches === "number" &&

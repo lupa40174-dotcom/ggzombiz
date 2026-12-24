@@ -61,7 +61,7 @@ const AUTH_CODE_EXPIRY_MS = 10 * 60 * 1000;
 const MIN_PASSWORD_LENGTH = 6;
 const MAX_PASSWORD_LENGTH = 64;
 
-const PLAYER_COLUMNS = "id, player_number, token, nickname, nickname_emoji, nickname_color, gold, stars, searches, last_free_case_at, xp, is_banned, is_neutralized, is_admin, device_id, email, login, password_hash, avatar_data, profile_frame, subscription_tier, subscription_until";
+const PLAYER_COLUMNS = "id, token, nickname, nickname_emoji, nickname_color, gold, stars, searches, last_free_case_at, xp, is_banned, is_neutralized, is_admin, device_id, email, login, password_hash, avatar_data, profile_frame, subscription_tier, subscription_until";
 const NICKNAME_PATTERN = /^[\p{L}\p{N} _-]+$/u;
 const NICKNAME_MAX_LENGTH = 24;
 const LOOT_COLUMNS = "id, name, value, image_key, rarity, level, reward_type, found_at";
@@ -70,7 +70,7 @@ class BadRequest extends Error {}
 
 type NicknameEmoji = "star" | "crown" | "cat" | "duck" | "diamond";
 type NicknameColor = "green" | "yellow" | "blue" | "red" | "purple" | "gray" | "rainbow" | "fire" | "cosmic" | "frost" | "toxic" | "void" | "blood" | "gold" | "neon" | "shadow" | "electric" | "crystal" | "ghost" | "sand" | "rose" | "emerald" | "aurora";
-type Player = { id: string; player_number: number | null; token: string; nickname: string | null; nickname_emoji: NicknameEmoji | null; nickname_color: NicknameColor | null; gold: number; stars: number; searches: number; last_free_case_at: string | null; xp: number; is_banned: boolean; is_neutralized: boolean | null; is_admin: boolean | null; device_id: string | null; email: string | null; login: string | null; password_hash: string | null; avatar_data: string | null; profile_frame: ProfileFrame | null; subscription_tier: string | null; subscription_until: string | null };
+type Player = { id: string; token: string; nickname: string | null; nickname_emoji: NicknameEmoji | null; nickname_color: NicknameColor | null; gold: number; stars: number; searches: number; last_free_case_at: string | null; xp: number; is_banned: boolean; is_neutralized: boolean | null; is_admin: boolean | null; device_id: string | null; email: string | null; login: string | null; password_hash: string | null; avatar_data: string | null; profile_frame: ProfileFrame | null; subscription_tier: string | null; subscription_until: string | null };
 
 type ProfileFrame = "bronze" | "silver" | "gold" | "elite_gold" | "diamond" | "platinum" | "titanium" | "ruby" | "malachite" | "galactic";
 type LootRow = {
@@ -381,7 +381,6 @@ async function buildState(player: Player) {
 
   return {
     token: player.token,
-    playerId: player.player_number,
     nickname: player.nickname,
     nicknameEmoji: player.is_neutralized ? null : player.nickname_emoji,
     nicknameColor: player.is_neutralized ? null : player.nickname_color,

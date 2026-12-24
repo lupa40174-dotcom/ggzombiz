@@ -78,7 +78,6 @@ export default function App() {
   }, []);
 
   const selectTab = (next: Tab) => {
-    if (state?.neutralized) return;
     setTab(next);
     if (next === "profile") load();
   };

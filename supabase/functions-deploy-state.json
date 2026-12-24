@@ -3,11 +3,11 @@
   "functions": {
     "admin": {
       "hasChanged": false,
-      "hash": "028fad8dac9323d3b722772b1ab6628ea6f933628020af5f673beaf24557712b"
+      "hash": "edeb6caf722c4af8c14dc05b9216a6d6ee9f799649e135dbe30f6c6e3be31327"
     },
     "game": {
       "hasChanged": false,
-      "hash": "a31cfd137af6552bd67f748f40e41daf04ded19292497da283addb3af8037f3e"
+      "hash": "826be4c43bbdc5c7f060e29e2091fbc7672796826467544bb397276a3d2dab7d"
     }
   }
 }
