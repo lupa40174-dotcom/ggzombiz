@@ -80,11 +80,11 @@ const CASE_COVERS: Record<string, string> = {
   velikiy: "/великий/IMG_5274.jpeg",
   "farm-tykvy": "/rewards/inventory/IMG_5262.jpeg",
   wizardy: "/rewards/inventory/IMG_5251.jpeg",
-  "deposit-100": "/F54C5A9A-24A7-44F2-8957-17E69FB07F1F%20copy.png",
-  "deposit-250": "/23A01851-74E5-4797-8E7B-4BB53AD4BB2C%20copy.png",
-  "deposit-500": "/BD955FAE-74B3-4FCB-A5D0-9E00249F3307%20copy.png",
-  "deposit-800": "/B4F62C38-050B-4995-9519-D7170B4887EB%20copy.png",
-  "deposit-1000": "/CE61497F-2B00-4D46-943C-5A92AC604DE6%20copy.png",
+  "deposit-100": "/F54C5A9A-24A7-44F2-8957-17E69FB07F1F_copy.png",
+  "deposit-250": "/23A01851-74E5-4797-8E7B-4BB53AD4BB2C_copy.png",
+  "deposit-500": "/BD955FAE-74B3-4FCB-A5D0-9E00249F3307_copy.png",
+  "deposit-800": "/B4F62C38-050B-4995-9519-D7170B4887EB_copy.png",
+  "deposit-1000": "/CE61497F-2B00-4D46-943C-5A92AC604DE6_copy.png",
 };
 
 const CASE_COVER_OVERLAYS: Record<string, string> = {
